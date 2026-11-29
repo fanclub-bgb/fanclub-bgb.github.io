@@ -20,7 +20,7 @@ const navItems = [
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content="Bier Guerilla Breisgau – der Fanclub des SC Freiburg." />
-    <meta name="match-forecast-api" content={import.meta.env.PUBLIC_MATCH_FORECAST_URL ?? 'bgb-match-of-day-forecast.bgb-match-of-day-forecast.workers.dev/api/forecast?v=2'} />
+    <meta name="match-forecast-api" content={import.meta.env.PUBLIC_MATCH_FORECAST_URL ?? 'bgb-match-of-day-forecast.bgb-match-of-day-forecast.workers.dev/api/forecast?v=3'} />
     <link rel="icon" type="image/x-icon" href={`${base}favicon.ico`} />
     <title>Bier Guerilla Breisgau</title>
   </head>
@@ -347,7 +347,8 @@ const navItems = [
           const data: unknown = await response.json();
           if (typeof data !== 'object' || data === null
             || (response.ok && (!('prediction' in data) || typeof data.prediction !== 'string'
-              || !('weather' in data) || typeof data.weather !== 'string'))
+              || !('weather' in data) || typeof data.weather !== 'string'
+              || !('db' in data) || typeof data.db !== 'string'))
             || (!response.ok && (!('error' in data) || typeof data.error !== 'string'))) {
             throw new Error('Die Prognose-API hat ein unerwartetes Datenformat zurückgegeben.');
           }
@@ -363,7 +364,14 @@ const navItems = [
           const weatherStatus = document.createElement('p');
           weatherStatus.className = 'match-of-day-forecast-status';
           weatherStatus.textContent = data.weather;
-          matchOfDayForecast.replaceChildren(title, status, weatherTitle, weatherStatus, disclaimer);
+          const dbTitle = document.createElement('h3');
+          dbTitle.textContent = 'Deutsche Bahn';
+          const dbStatus = document.createElement('p');
+          dbStatus.className = 'match-of-day-forecast-status';
+          dbStatus.textContent = data.db;
+          disclaimer.className = 'match-of-day-disclaimer';
+          disclaimer.textContent = 'Alle Angaben sind erfunden und ausdrücklich spekulativ.';
+          matchOfDayForecast.replaceChildren(title, status, weatherTitle, weatherStatus, dbTitle, dbStatus, disclaimer);
         } catch (error) {
           console.error('Prognose konnte nicht geladen werden.', error);
           status.textContent = 'Die Prognose ist gerade nicht verfügbar.';
