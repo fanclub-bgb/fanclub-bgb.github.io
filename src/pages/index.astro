@@ -326,8 +326,7 @@ const navItems = [
         status.className = 'match-of-day-forecast-status';
         status.setAttribute('role', 'status');
         status.setAttribute('aria-live', 'polite');
-        const disclaimer = document.createElement('p');
-        matchOfDayForecast.replaceChildren(title, status, disclaimer);
+        matchOfDayForecast.replaceChildren(title, status);
         matchOfDayForecast.hidden = false;
 
         if (!forecastApiUrl) {
@@ -369,9 +368,7 @@ const navItems = [
           const dbStatus = document.createElement('p');
           dbStatus.className = 'match-of-day-forecast-status';
           dbStatus.textContent = data.db;
-          disclaimer.className = 'match-of-day-disclaimer';
-          disclaimer.textContent = 'Alle Angaben sind erfunden und ausdrücklich spekulativ.';
-          matchOfDayForecast.replaceChildren(title, status, weatherTitle, weatherStatus, dbTitle, dbStatus, disclaimer);
+          matchOfDayForecast.replaceChildren(title, status, weatherTitle, weatherStatus, dbTitle, dbStatus);
         } catch (error) {
           console.error('Prognose konnte nicht geladen werden.', error);
           status.textContent = 'Die Prognose ist gerade nicht verfügbar.';
