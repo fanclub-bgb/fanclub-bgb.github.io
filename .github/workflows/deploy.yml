@@ -31,6 +31,7 @@ jobs:
         run: npm run build
         env:
           PUBLIC_MATCH_FORECAST_URL: ${{ vars.MATCH_FORECAST_URL }}
+          PUBLIC_BIRTHDAY_GREETING_URL: ${{ vars.BIRTHDAY_GREETING_URL }}
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

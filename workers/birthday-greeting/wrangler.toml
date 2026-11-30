@@ -1,0 +1,12 @@
+name = "bgb-birthday-greeting"
+main = "index.js"
+compatibility_date = "2026-10-25"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://fanclub-bgb.github.io,http://localhost:4321"
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "725002"
+simple = { limit = 60, period = 60 }

@@ -20,7 +20,8 @@ const navItems = [
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content="Bier Guerilla Breisgau – der Fanclub des SC Freiburg." />
-    <meta name="match-forecast-api" content={import.meta.env.PUBLIC_MATCH_FORECAST_URL ?? 'bgb-match-of-day-forecast.bgb-match-of-day-forecast.workers.dev/api/forecast?v=3'} />
+    <meta name="match-forecast-api" content={import.meta.env.PUBLIC_MATCH_FORECAST_URL ?? 'bgb-match-of-day-forecast.bgb-match-of-day-forecast.workers.dev/api/forecast'} />
+    <meta name="birthday-greeting-api" content={import.meta.env.PUBLIC_BIRTHDAY_GREETING_URL ?? 'bgb-birthday-greeting.bgb-match-of-day-forecast.workers.dev/api/birthday'} />
     <link rel="icon" type="image/x-icon" href={`${base}favicon.ico`} />
     <title>Bier Guerilla Breisgau</title>
   </head>
@@ -44,6 +45,14 @@ const navItems = [
         </div>
         <div class="match-of-day-fixture" id="match-of-day-fixture"></div>
         <div class="match-of-day-forecast" id="match-of-day-forecast" hidden></div>
+      </section>
+
+      <section class="match-of-day birthday-of-day" id="birthday-of-day" aria-labelledby="birthday-of-day-title" hidden>
+        <div class="match-of-day-heading">
+          <p class="eyebrow">Heute im Fokus</p>
+          <h2 id="birthday-of-day-title">Heute wird gefeiert!</h2>
+        </div>
+        <div class="birthday-of-day-greetings" id="birthday-of-day-greetings"></div>
       </section>
 
       <section class="hero" aria-labelledby="hero-title" style={`--hero-image: url('${base}assets/logo.jpg')`}>
@@ -188,11 +197,19 @@ const navItems = [
         avatar?: string | null;
         deletionTime?: string | null;
         dateOfEntry?: string | null;
+        dateOfBirth?: string | null;
+        function?: string | null;
       }
 
       interface RankedMember {
         member: Member;
         participations: number;
+      }
+
+      interface BirthdayGreeting {
+        id: string;
+        name: string;
+        message: string;
       }
 
       const apiOrigin = 'https://planthegame.ch';
@@ -206,6 +223,9 @@ const navItems = [
       const matchOfDayFixture = document.querySelector<HTMLDivElement>('#match-of-day-fixture');
       const matchOfDayForecast = document.querySelector<HTMLDivElement>('#match-of-day-forecast');
       const forecastApiUrl = document.querySelector<HTMLMetaElement>('meta[name="match-forecast-api"]')?.content.trim() ?? '';
+      const birthdayGreetingApiUrl = document.querySelector<HTMLMetaElement>('meta[name="birthday-greeting-api"]')?.content.trim() ?? '';
+      const birthdayOfDay = document.querySelector<HTMLElement>('#birthday-of-day');
+      const birthdayGreetings = document.querySelector<HTMLDivElement>('#birthday-of-day-greetings');
       const memberList = document.querySelector<HTMLDivElement>('#member-list');
       const membersStatus = document.querySelector<HTMLParagraphElement>('#members-status');
       const membersMore = document.querySelector<HTMLButtonElement>('#members-more');
@@ -236,7 +256,18 @@ const navItems = [
           && typeof member.name === 'string'
           && (member.deletionTime === undefined || member.deletionTime === null || typeof member.deletionTime === 'string')
           && (member.avatar === undefined || member.avatar === null || typeof member.avatar === 'string')
-          && (member.dateOfEntry === undefined || member.dateOfEntry === null || typeof member.dateOfEntry === 'string');
+          && (member.dateOfEntry === undefined || member.dateOfEntry === null || typeof member.dateOfEntry === 'string')
+          && (member.dateOfBirth === undefined || member.dateOfBirth === null || typeof member.dateOfBirth === 'string')
+          && (member.function === undefined || member.function === null || typeof member.function === 'string');
+      }
+
+      function isBirthdayGreeting(value: unknown): value is BirthdayGreeting {
+        if (typeof value !== 'object' || value === null) return false;
+
+        const greeting = value as Record<string, unknown>;
+        return typeof greeting.id === 'string'
+          && typeof greeting.name === 'string'
+          && typeof greeting.message === 'string';
       }
 
       function parseMatchDate(value: string): Date | null {
@@ -390,6 +421,56 @@ const navItems = [
         } catch (error) {
           console.error('Prognose konnte nicht geladen werden.', error);
           status.textContent = 'Die Prognose ist gerade nicht verfügbar.';
+        }
+      }
+
+      async function loadBirthdayGreetings() {
+        if (!birthdayOfDay || !birthdayGreetings) {
+          throw new Error('Geburtstagsanzeige wurde nicht gefunden.');
+        }
+
+        if (!birthdayGreetingApiUrl) return;
+
+        try {
+          const endpointUrl = /^[a-z][a-z\d+.-]*:\/\//i.test(birthdayGreetingApiUrl)
+            ? birthdayGreetingApiUrl
+            : `https://${birthdayGreetingApiUrl}`;
+          const endpoint = new URL(endpointUrl);
+          if (endpoint.protocol !== 'https:') throw new Error('Die Geburtstags-API muss HTTPS verwenden.');
+
+          const response = await fetch(endpoint);
+          if (!response.ok) throw new Error(`Geburtstags-Worker antwortete mit HTTP ${response.status}.`);
+
+          const data: unknown = await response.json();
+          if (typeof data !== 'object' || data === null
+            || !('greetings' in data)
+            || !Array.isArray(data.greetings)
+            || !data.greetings.every(isBirthdayGreeting)) {
+            throw new Error('Der Geburtstags-Worker hat ein unerwartetes Datenformat zurückgegeben.');
+          }
+
+          if (data.greetings.length === 0) return;
+
+          birthdayGreetings.replaceChildren();
+          for (const greeting of data.greetings) {
+            const card = document.createElement('article');
+            card.className = 'birthday-greeting';
+            const name = document.createElement('h3');
+            name.textContent = greeting.name;
+            const message = document.createElement('p');
+            message.textContent = greeting.message;
+            card.append(name, message);
+            birthdayGreetings.append(card);
+          }
+          birthdayOfDay.hidden = false;
+        } catch (error) {
+          console.error('Geburtstagsgrüße konnten nicht geladen werden.', error);
+          const status = document.createElement('p');
+          status.className = 'birthday-of-day-status';
+          status.setAttribute('role', 'status');
+          status.textContent = 'Geburtstagsgrüße sind gerade nicht verfügbar.';
+          birthdayGreetings.replaceChildren(status);
+          birthdayOfDay.hidden = false;
         }
       }
 
@@ -654,6 +735,7 @@ const navItems = [
 
       loadEvents();
       loadMembers();
+      loadBirthdayGreetings();
     </script>
 
     <footer><span>© Bier Guerilla Breisgau</span><span>NUR DER SCF <b>✦</b></span><span>Freiburg im Breisgau</span></footer>
