@@ -120,6 +120,14 @@ const navItems = [
           </div>
         </div>
         <div class="member-list" id="member-list">
+          <label class="members-sort">
+            Sortieren nach
+            <select id="members-sort" aria-label="Mitglieder sortieren">
+              <option value="participations">Meiste Teilnahmen</option>
+              <option value="entry-asc">Eintrittsdatum (älteste zuerst)</option>
+              <option value="entry-desc">Eintrittsdatum (neueste zuerst)</option>
+            </select>
+          </label>
           <p class="members-status" id="members-status" role="status" aria-live="polite">Mitglieder werden geladen …</p>
           <button class="members-more" id="members-more" type="button" aria-expanded="false" hidden>Mehr anzeigen</button>
         </div>
@@ -179,6 +187,12 @@ const navItems = [
         name: string;
         avatar?: string | null;
         deletionTime?: string | null;
+        dateOfEntry?: string | null;
+      }
+
+      interface RankedMember {
+        member: Member;
+        participations: number;
       }
 
       const apiOrigin = 'https://planthegame.ch';
@@ -195,9 +209,12 @@ const navItems = [
       const memberList = document.querySelector<HTMLDivElement>('#member-list');
       const membersStatus = document.querySelector<HTMLParagraphElement>('#members-status');
       const membersMore = document.querySelector<HTMLButtonElement>('#members-more');
+      const membersSort = document.querySelector<HTMLSelectElement>('#members-sort');
+      const membersSortControl = membersSort?.closest('label') ?? null;
       const memberCount = document.querySelector<HTMLElement>('#member-count');
       const beerIconTemplate = document.querySelector<HTMLTemplateElement>('#beer-icon-template');
       const backToTop = document.querySelector<HTMLButtonElement>('#back-to-top');
+      let rankedMembers: RankedMember[] = [];
 
       function isMatch(value: unknown): value is Match {
         if (typeof value !== 'object' || value === null) return false;
@@ -218,7 +235,8 @@ const navItems = [
         return typeof member.id === 'string'
           && typeof member.name === 'string'
           && (member.deletionTime === undefined || member.deletionTime === null || typeof member.deletionTime === 'string')
-          && (member.avatar === undefined || member.avatar === null || typeof member.avatar === 'string');
+          && (member.avatar === undefined || member.avatar === null || typeof member.avatar === 'string')
+          && (member.dateOfEntry === undefined || member.dateOfEntry === null || typeof member.dateOfEntry === 'string');
       }
 
       function parseMatchDate(value: string): Date | null {
@@ -461,6 +479,111 @@ const navItems = [
         return imageUrl.href;
       }
 
+      function parseMemberEntryDate(value: string | null | undefined): number | null {
+        if (!value) return null;
+
+        const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+        if (!parts) return null;
+
+        const [, yearText, monthText, dayText] = parts;
+        const year = Number(yearText);
+        const month = Number(monthText);
+        const day = Number(dayText);
+        const date = new Date(Date.UTC(year, month - 1, day));
+        if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+          return null;
+        }
+
+        return date.getTime();
+      }
+
+      function compareMemberRank(a: RankedMember, b: RankedMember): number {
+        return b.participations - a.participations || a.member.name.localeCompare(b.member.name, 'de');
+      }
+
+      function renderMembers() {
+        if (!memberList || !membersStatus || !membersMore) {
+          throw new Error('Mitgliederliste, Statusanzeige oder Mehr-Anzeigen-Schaltfläche wurde nicht gefunden.');
+        }
+
+        memberList.replaceChildren();
+        if (membersSortControl) memberList.append(membersSortControl);
+
+        if (rankedMembers.length === 0) {
+          memberList.append(membersStatus);
+          showMembersStatus('Aktuell sind keine Mitglieder eingetragen.');
+          membersMore.hidden = true;
+          return;
+        }
+
+        const sort = membersSort?.value ?? 'participations';
+        const sortedMembers = [...rankedMembers].sort((a, b) => {
+          if (sort === 'entry-asc' || sort === 'entry-desc') {
+            const dateA = parseMemberEntryDate(a.member.dateOfEntry);
+            const dateB = parseMemberEntryDate(b.member.dateOfEntry);
+            if (dateA === null && dateB !== null) return 1;
+            if (dateA !== null && dateB === null) return -1;
+            if (dateA !== null && dateB !== null && dateA !== dateB) {
+              return sort === 'entry-asc' ? dateA - dateB : dateB - dateA;
+            }
+          }
+
+          return compareMemberRank(a, b);
+        });
+        const expanded = membersMore.getAttribute('aria-expanded') === 'true';
+
+        sortedMembers.forEach(({ member, participations }, index) => {
+          const row = document.createElement('article');
+          row.className = 'member-row';
+          row.hidden = index >= 10 && !expanded;
+
+          const avatar = document.createElement('div');
+          avatar.className = 'member-avatar';
+          const initials = document.createElement('span');
+          initials.textContent = member.name.trim().slice(0, 1).toLocaleUpperCase('de-DE');
+          avatar.append(initials);
+
+          const imageUrl = memberImage(member);
+          if (imageUrl) {
+            const image = document.createElement('img');
+            image.src = imageUrl;
+            image.alt = '';
+            image.loading = 'lazy';
+            initials.hidden = true;
+            image.addEventListener('error', () => {
+              image.remove();
+              initials.hidden = false;
+            }, { once: true });
+            avatar.append(image);
+          }
+
+          const name = document.createElement('h3');
+          name.textContent = member.name.trim();
+          const detail = document.createElement('p');
+          if (sort === 'entry-asc' || sort === 'entry-desc') {
+            const entryDate = parseMemberEntryDate(member.dateOfEntry);
+            const formattedDate = entryDate === null
+              ? '–'
+              : new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
+                .format(new Date(entryDate));
+            detail.className = 'member-entry-date';
+            detail.textContent = formattedDate;
+            detail.setAttribute('aria-label', entryDate === null ? 'Eintrittsdatum nicht angegeben' : `Eintrittsdatum: ${formattedDate}`);
+          } else {
+            detail.className = 'member-beers';
+            detail.setAttribute('aria-label', `${participations} Bier`);
+            detail.append(document.createTextNode(String(participations)));
+            if (beerIconTemplate) detail.append(beerIconTemplate.content.cloneNode(true));
+          }
+          row.append(avatar, name, detail);
+          memberList.append(row);
+        });
+
+        memberList.append(membersMore);
+        membersMore.hidden = rankedMembers.length <= 10;
+        membersMore.textContent = expanded ? 'Weniger anzeigen' : 'Mehr anzeigen';
+      }
+
       async function loadMembers() {
         if (!memberList || !membersStatus || !membersMore) {
           throw new Error('Mitgliederliste, Statusanzeige oder Mehr-Anzeigen-Schaltfläche wurde nicht gefunden.');
@@ -477,7 +600,7 @@ const navItems = [
 
           const currentMembers = data.filter((member) => member.deletionTime == null);
           if (memberCount) memberCount.textContent = `${currentMembers.length} Mitglieder.`;
-          const rankedMembers = await Promise.all(currentMembers.map(async (member) => {
+          rankedMembers = await Promise.all(currentMembers.map(async (member) => {
             const participantResponse = await fetch(
               `${apiOrigin}/Participant/${tenantId}/${season}/name/${encodeURIComponent(member.name.trim())}`
             );
@@ -493,59 +616,19 @@ const navItems = [
             return { member, participations: participants.length };
           }));
 
-          rankedMembers.sort((a, b) => b.participations - a.participations || a.member.name.localeCompare(b.member.name, 'de'));
-          memberList.replaceChildren();
-
-          if (rankedMembers.length === 0) {
-            memberList.replaceChildren(membersStatus);
-            showMembersStatus('Aktuell sind keine Mitglieder eingetragen.');
-            return;
-          }
-
-          rankedMembers.forEach(({ member, participations }, index) => {
-            const row = document.createElement('article');
-            row.className = 'member-row';
-            row.hidden = index >= 10;
-
-            const avatar = document.createElement('div');
-            avatar.className = 'member-avatar';
-            const initials = document.createElement('span');
-            initials.textContent = member.name.trim().slice(0, 1).toLocaleUpperCase('de-DE');
-            avatar.append(initials);
-
-            const imageUrl = memberImage(member);
-            if (imageUrl) {
-              const image = document.createElement('img');
-              image.src = imageUrl;
-              image.alt = '';
-              image.loading = 'lazy';
-              initials.hidden = true;
-              image.addEventListener('error', () => {
-                image.remove();
-                initials.hidden = false;
-              }, { once: true });
-              avatar.append(image);
-            }
-
-            const name = document.createElement('h3');
-            name.textContent = member.name.trim();
-            const count = document.createElement('p');
-            count.className = 'member-beers';
-            count.setAttribute('aria-label', `${participations} Bier`);
-            count.append(document.createTextNode(String(participations)));
-            if (beerIconTemplate) count.append(beerIconTemplate.content.cloneNode(true));
-            row.append(avatar, name, count);
-            memberList.append(row);
-          });
-          memberList.append(membersMore);
-          membersMore.hidden = rankedMembers.length <= 10;
+          rankedMembers.sort(compareMemberRank);
+          renderMembers();
         } catch (error) {
           console.error('Mitglieder konnten nicht geladen werden.', error);
-          memberList.replaceChildren(membersStatus);
+          memberList.replaceChildren();
+          if (membersSortControl) memberList.append(membersSortControl);
+          memberList.append(membersStatus);
           membersMore.hidden = true;
           showMembersStatus('Die Mitglieder konnten gerade nicht geladen werden. Bitte versuche es später erneut.');
         }
       }
+
+      membersSort?.addEventListener('change', renderMembers);
 
       membersMore?.addEventListener('click', () => {
         const expanded = membersMore.getAttribute('aria-expanded') === 'true';
