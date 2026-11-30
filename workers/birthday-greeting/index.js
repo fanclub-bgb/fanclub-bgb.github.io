@@ -126,7 +126,7 @@ export default {
       }
 
       const today = berlinDate();
-      const cacheKey = new Request(`https://birthday-greeting-cache.invalid/v1/${today}`);
+      const cacheKey = new Request(`https://birthday-greeting-cache.invalid/v2/${today}`);
       const cached = await caches.default.match(cacheKey);
       if (cached) return withCors(cached, origin);
 

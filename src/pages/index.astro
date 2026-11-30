@@ -207,7 +207,6 @@ const navItems = [
       }
 
       interface BirthdayGreeting {
-        id: string;
         name: string;
         message: string;
       }
@@ -265,8 +264,7 @@ const navItems = [
         if (typeof value !== 'object' || value === null) return false;
 
         const greeting = value as Record<string, unknown>;
-        return typeof greeting.id === 'string'
-          && typeof greeting.name === 'string'
+        return typeof greeting.name === 'string'
           && typeof greeting.message === 'string';
       }
 
