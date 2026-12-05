@@ -47,6 +47,14 @@ const navItems = [
         <div class="match-of-day-forecast" id="match-of-day-forecast" hidden></div>
       </section>
 
+      <section class="match-of-day event-of-day" id="event-of-day" aria-labelledby="event-of-day-title" hidden>
+        <div class="match-of-day-heading">
+          <p class="eyebrow">Heute im Fokus</p>
+          <h2 id="event-of-day-title">Event of the day</h2>
+        </div>
+        <div class="match-of-day-fixture" id="event-of-day-fixture"></div>
+      </section>
+
       <section class="match-of-day birthday-of-day" id="birthday-of-day" aria-labelledby="birthday-of-day-title" hidden>
         <div class="match-of-day-heading">
           <p class="eyebrow">Heute im Fokus</p>
@@ -218,9 +226,10 @@ const navItems = [
       const eventList = document.querySelector<HTMLDivElement>('#event-list');
       const eventStatus = document.querySelector<HTMLParagraphElement>('#events-status');
       const matchOfDay = document.querySelector<HTMLElement>('#match-of-day');
-      const matchOfDayTitle = document.querySelector<HTMLHeadingElement>('#match-of-day-title');
       const matchOfDayFixture = document.querySelector<HTMLDivElement>('#match-of-day-fixture');
       const matchOfDayForecast = document.querySelector<HTMLDivElement>('#match-of-day-forecast');
+      const eventOfDay = document.querySelector<HTMLElement>('#event-of-day');
+      const eventOfDayFixture = document.querySelector<HTMLDivElement>('#event-of-day-fixture');
       const forecastApiUrl = document.querySelector<HTMLMetaElement>('meta[name="match-forecast-api"]')?.content.trim() ?? '';
       const birthdayGreetingApiUrl = document.querySelector<HTMLMetaElement>('meta[name="birthday-greeting-api"]')?.content.trim() ?? '';
       const birthdayOfDay = document.querySelector<HTMLElement>('#birthday-of-day');
@@ -288,6 +297,10 @@ const navItems = [
         return date;
       }
 
+      function isMatchEvent(match: Match): boolean {
+        return match.homeTeam.trim() !== '' || match.awayTeam.trim() !== '';
+      }
+
       function showEventStatus(message: string) {
         if (eventStatus) eventStatus.textContent = message;
       }
@@ -307,27 +320,8 @@ const navItems = [
       }
 
       function renderMatchOfDay(match: Match, date: Date) {
-        if (!matchOfDay || !matchOfDayTitle || !matchOfDayFixture || !matchOfDayForecast) {
+        if (!matchOfDay || !matchOfDayFixture || !matchOfDayForecast) {
           throw new Error('Match-of-the-day-Anzeige wurde nicht gefunden.');
-        }
-
-        const isMatchEvent = match.homeTeam.trim() !== '' || match.awayTeam.trim() !== '';
-        matchOfDayTitle.textContent = isMatchEvent ? 'Match of the day' : 'Event of the day';
-
-        if (!isMatchEvent) {
-          const event = document.createElement('div');
-          event.className = 'match-of-day-event';
-          const name = document.createElement('h3');
-          name.textContent = match.name.trim();
-          const startTime = document.createElement('p');
-          startTime.className = 'match-of-day-kickoff';
-          startTime.textContent = `Beginn ${new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }).format(date)} Uhr`;
-
-          matchOfDayFixture.replaceChildren(event, matchOfDayForecast);
-          event.append(name, startTime);
-          matchOfDayForecast.hidden = true;
-          matchOfDay.hidden = false;
-          return;
         }
 
         const fixture = document.createElement('div');
@@ -360,6 +354,24 @@ const navItems = [
         matchOfDayForecast.hidden = false;
         matchOfDay.hidden = false;
         void loadMatchForecast();
+      }
+
+      function renderEventOfDay(match: Match, date: Date) {
+        if (!eventOfDay || !eventOfDayFixture) {
+          throw new Error('Event-of-the-day-Anzeige wurde nicht gefunden.');
+        }
+
+        const event = document.createElement('div');
+        event.className = 'match-of-day-event';
+        const name = document.createElement('h3');
+        name.textContent = match.name.trim();
+        const startTime = document.createElement('p');
+        startTime.className = 'match-of-day-kickoff';
+        startTime.textContent = `Beginn ${new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }).format(date)} Uhr`;
+
+        event.append(name, startTime);
+        eventOfDayFixture.replaceChildren(event);
+        eventOfDay.hidden = false;
       }
 
       async function loadMatchForecast() {
@@ -499,8 +511,13 @@ const navItems = [
               if (!date) throw new Error(`Ungültiges Event-Datum: ${match.date}`);
               return { match, date };
             });
-          const matchOfDayEvent = publishedEvents.find(({ date }) => isToday(date));
-          if (matchOfDayEvent) renderMatchOfDay(matchOfDayEvent.match, matchOfDayEvent.date);
+          const todayEntries = publishedEvents
+            .filter(({ date }) => isToday(date))
+            .sort((a, b) => a.date.getTime() - b.date.getTime());
+          const matchOfDayEntry = todayEntries.find(({ match }) => isMatchEvent(match));
+          const eventOfDayEntry = todayEntries.find(({ match }) => !isMatchEvent(match));
+          if (matchOfDayEntry) renderMatchOfDay(matchOfDayEntry.match, matchOfDayEntry.date);
+          if (eventOfDayEntry) renderEventOfDay(eventOfDayEntry.match, eventOfDayEntry.date);
 
           const events = publishedEvents
             .filter(({ date }) => date.getTime() >= Date.now())
@@ -528,14 +545,13 @@ const navItems = [
 
             const details = document.createElement('div');
             const title = document.createElement('h3');
-            const isMatchEvent = match.homeTeam.trim() !== '' || match.awayTeam.trim() !== '';
-            title.textContent = isMatchEvent
+            title.textContent = isMatchEvent(match)
               ? `${match.homeTeam.replaceAll('_', ' ').trim() === 'Freiburg' ? 'Gemeinsam ins Stadion' : 'Auswärtssieg'}: ${match.name.trim()}`
               : match.name.trim();
             const subtitle = document.createElement('p');
             const kickoff = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }).format(date);
             const doorOpening = match.doorOpeningTime.trim();
-            subtitle.textContent = `· ${isMatchEvent ? 'Anpfiff' : 'Beginn'} ${kickoff} Uhr${doorOpening ? ` · Einlass ${doorOpening} Uhr` : ''}`;
+            subtitle.textContent = `· ${isMatchEvent(match) ? 'Anpfiff' : 'Beginn'} ${kickoff} Uhr${doorOpening ? ` · Einlass ${doorOpening} Uhr` : ''}`;
             details.append(title, subtitle);
             row.append(eventDate, details);
             eventList.append(row);
