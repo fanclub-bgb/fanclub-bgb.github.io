@@ -172,7 +172,7 @@ export default {
 
       failureStage = 'Match-API';
       const today = berlinDate();
-      const cacheKey = new Request(`https://match-of-the-day-cache.invalid/v0/${today}`);
+      const cacheKey = new Request(`https://match-of-the-day-cache.invalid/v1/${today}`);
       const cached = await caches.default.match(cacheKey);
       if (cached) return withCors(cached, origin);
 
