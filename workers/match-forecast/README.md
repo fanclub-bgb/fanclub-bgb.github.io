@@ -1,6 +1,6 @@
 # Match-of-the-day forecast
 
-This Cloudflare Worker reads today's published match from the existing match API, requests a short speculative and humorous German-language tip with separate fictional weather and Deutsche-Bahn sections from the OpenAI API, and caches the result for six hours. The OpenAI key is only stored as a Worker secret. Requests are limited to the configured site origins and five per IP per minute.
+This Cloudflare Worker reads today's published match from the existing match API, gets current weather for Freiburg from Open-Meteo, requests a short speculative German-language tip and a fictional Deutsche-Bahn joke from the OpenAI API, and caches the result for 30 minutes. Weather data is attributed in the site UI. The OpenAI key is only stored as a Worker secret. Requests are limited to the configured site origins and five per IP per minute.
 
 ## Deploy
 
@@ -25,4 +25,4 @@ This Cloudflare Worker reads today's published match from the existing match API
 
 The Worker allows the production site and `http://localhost:4321` by default. Change `ALLOWED_ORIGINS` in `wrangler.toml` if the site is hosted at a different origin. If the rate-limit namespace ID `725001` is already used by another Worker in the Cloudflare account, change it to a unique numeric ID before deploying.
 
-The generated tip is not based on current form, injuries, odds, or match statistics. Keep the on-page disclaimer visible.
+The generated tip is not based on current form, injuries, odds, or match statistics. Current weather and the daily high are supplied separately by [Open-Meteo](https://open-meteo.com/) under its CC BY 4.0 licence. Keep the on-page disclaimer visible.

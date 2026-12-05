@@ -406,16 +406,22 @@ const navItems = [
 
           status.textContent = data.prediction;
           const weatherTitle = document.createElement('h3');
-          weatherTitle.textContent = 'Spekulatives Wetter';
+          weatherTitle.textContent = 'Aktuelles Wetter';
           const weatherStatus = document.createElement('p');
           weatherStatus.className = 'match-of-day-forecast-status';
           weatherStatus.textContent = data.weather;
+          const weatherSource = document.createElement('a');
+          weatherSource.className = 'match-of-day-weather-source';
+          weatherSource.href = 'https://open-meteo.com/';
+          weatherSource.target = '_blank';
+          weatherSource.rel = 'noopener noreferrer';
+          weatherSource.textContent = 'Wetterdaten von Open-Meteo.com';
           const dbTitle = document.createElement('h3');
           dbTitle.textContent = 'Deutsche Bahn';
           const dbStatus = document.createElement('p');
           dbStatus.className = 'match-of-day-forecast-status';
           dbStatus.textContent = data.db;
-          matchOfDayForecast.replaceChildren(title, status, weatherTitle, weatherStatus, dbTitle, dbStatus);
+          matchOfDayForecast.replaceChildren(title, status, weatherTitle, weatherStatus, weatherSource, dbTitle, dbStatus);
         } catch (error) {
           console.error('Prognose konnte nicht geladen werden.', error);
           status.textContent = 'Die Prognose ist gerade nicht verfügbar.';
