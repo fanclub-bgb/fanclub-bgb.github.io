@@ -115,4 +115,20 @@ footer { font-size: 13px; }
     text-align: center;
     white-space: normal;
   }
+  .match-of-day-event {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+  }
+  .match-of-day-event > .match-of-day-kickoff {
+    width: 100%;
+    margin: 0;
+    padding: 14px 0 0;
+    border: 0;
+    border-top: 1px solid rgba(242,237,223,.5);
+    text-align: center;
+    white-space: normal;
+  }
 }
