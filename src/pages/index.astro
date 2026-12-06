@@ -28,13 +28,18 @@ const navItems = [
   <body>
     <header class="site-header">
       <a class="brand" href="#top" aria-label="Bier Guerilla Breisgau Startseite">
-        <img src={`${base}assets/logo.jpeg`} alt="BGB Logo" />
-        <span>Bier Guerilla<br /><b>Breisgau</b></span>
+        <img src={`${base}assets/logo.jpeg`} alt="Bier Guerilla Breisgau Logo" />
+        <span class="brand-name">Bier Guerilla<br /><b>Breisgau</b><small>Fanclub des SC Freiburg</small></span>
       </a>
-      <nav aria-label="Hauptnavigation">
+      <button class="menu-toggle" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="main-navigation">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+          <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <nav id="main-navigation" aria-label="Hauptnavigation">
         {navItems.map((item) => <a href={item.href}>{item.label}</a>)}
+        <a class="header-cta" href="#membership">Dabei sein <span aria-hidden="true">↗</span></a>
       </nav>
-      <a class="header-cta" href="#membership">Dabei sein <span aria-hidden="true">↗</span></a>
     </header>
 
     <main id="top">
@@ -242,7 +247,30 @@ const navItems = [
       const memberCount = document.querySelector<HTMLElement>('#member-count');
       const beerIconTemplate = document.querySelector<HTMLTemplateElement>('#beer-icon-template');
       const backToTop = document.querySelector<HTMLButtonElement>('#back-to-top');
+      const menuToggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
+      const mainNavigation = document.querySelector<HTMLElement>('#main-navigation');
       let rankedMembers: RankedMember[] = [];
+
+      function setNavigationOpen(isOpen: boolean) {
+        if (!menuToggle || !mainNavigation) return;
+
+        mainNavigation.classList.toggle('is-open', isOpen);
+        menuToggle.setAttribute('aria-expanded', String(isOpen));
+        menuToggle.setAttribute('aria-label', isOpen ? 'Menü schließen' : 'Menü öffnen');
+      }
+
+      menuToggle?.addEventListener('click', () => {
+        setNavigationOpen(menuToggle.getAttribute('aria-expanded') !== 'true');
+      });
+      mainNavigation?.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => setNavigationOpen(false));
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && mainNavigation?.classList.contains('is-open')) {
+          setNavigationOpen(false);
+          menuToggle?.focus();
+        }
+      });
 
       function isMatch(value: unknown): value is Match {
         if (typeof value !== 'object' || value === null) return false;
