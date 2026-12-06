@@ -58,7 +58,7 @@ h1 em, h2 em { color: var(--red); font-style: normal; }
 .hero-actions .button:focus-visible,
 .hero-secondary-actions .button:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
 .hero-photo { position: absolute; width: 52vw; height: 100%; right: 0; top: 0; opacity: .8; background: linear-gradient(90deg, var(--yellow) 0%, transparent 28%), var(--hero-image) center/cover; mix-blend-mode: multiply; }
-.hero-stamp { position: absolute; z-index: 2; right: 9%; bottom: 12%; color: var(--red); border: 2px solid var(--red); width: 115px; height: 115px; border-radius: 50%; display: grid; place-content: center; text-align: center; transform: rotate(12deg); font: 9px 'Space Mono', monospace; line-height: 1.1; }
+.hero-stamp { margin: 34px 0 0 12px; color: var(--red); border: 2px solid var(--red); width: 115px; height: 115px; border-radius: 50%; display: grid; place-content: center; text-align: center; transform: rotate(12deg); font: 9px 'Space Mono', monospace; line-height: 1.1; }
 .hero-stamp strong { font: 32px 'Archivo Black'; }.hero-stamp span { font-size: 17px; }
 .ticker { padding: 16px 5vw; display: flex; justify-content: space-between; gap: 20px; align-items: center; color: var(--cream); background: var(--red); font: 10px 'Space Mono', monospace; letter-spacing: .08em; }
 .ticker b { font-size: 18px; }
@@ -209,4 +209,22 @@ footer { font-size: 13px; }
   .site-header { padding-right: 5vw; padding-left: 5vw; gap: 8px; }
   .brand { gap: 8px; }
   .brand img { width: 52px; height: 52px; }
+}
+
+@media (max-width: 760px) {
+  .ticker {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: center;
+    gap: 12px 8px;
+    padding: 16px 6vw;
+    overflow: visible;
+    white-space: normal;
+    font-size: clamp(10px, 3vw, 12px);
+    letter-spacing: .04em;
+  }
+  .ticker span { display: block; text-align: center; }
+  .ticker span:nth-of-type(3),
+  .ticker span:nth-of-type(4) { display: block; }
+  .ticker b { display: none; }
 }
