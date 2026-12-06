@@ -1,6 +1,6 @@
 # Birthday greetings
 
-This Cloudflare Worker reads the public member list, checks birthdays against the current date in `Europe/Berlin`, and creates short German greetings from each member's name, function, and entry date. It uses local templates only; member details are not sent to an AI provider. The response is cached per day, requests are limited to 60 per IP per minute, and only the configured site origins are allowed.
+This Cloudflare Worker reads the public member list, checks birthdays against the current date in `Europe/Berlin`, and asks the OpenAI API for an individual German greeting for each birthday. Only the member's name and, when present, function are sent; members without a function are not given one in the greeting. Birth dates, entry dates, and member IDs are not sent to OpenAI. The response is cached per day, requests are limited to 60 per IP per minute, and only the configured site origins are allowed.
 
 ## Deploy
 
@@ -8,7 +8,10 @@ This Cloudflare Worker reads the public member list, checks birthdays against th
 
    ```powershell
    npx wrangler login
+   npx wrangler secret put OPENAI_API_KEY --config workers\birthday-greeting\wrangler.toml
    ```
+
+   Enter the existing OpenAI API key when prompted. Worker secrets are configured per Worker, so the key used by the match-forecast Worker must also be set for this Worker.
 
 2. Deploy the Worker:
 
